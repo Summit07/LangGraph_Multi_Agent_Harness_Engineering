@@ -1,5 +1,6 @@
 import os
 from langchain_groq import ChatGroq
+from langsmith import traceable
 
 try:
     from backend.config import settings
@@ -22,6 +23,7 @@ def get_llm():
     )
 
 
+@traceable(name="technical_specialist_agent", run_type="chain", tags=["specialist", "technical"])
 def technical_agent(question: str) -> str:
     llm = get_llm()
     prompt = f"""
@@ -43,6 +45,7 @@ Return only the helpful answer.
 
 
 
+@traceable(name="billing_specialist_agent", run_type="chain", tags=["specialist", "billing"])
 def billing_agent(question: str) -> str:
     llm = get_llm()
     prompt = f"""
@@ -65,6 +68,7 @@ Answer clearly and safely using only the policy above.
 
 
 
+@traceable(name="general_specialist_agent", run_type="chain", tags=["specialist", "general"])
 def general_agent(question: str) -> str:
     llm = get_llm()
     prompt = f"""
@@ -84,6 +88,7 @@ Return only the answer.
 
 
 
+@traceable(name="quality_reviewer_agent", run_type="chain", tags=["reviewer", "audit"])
 def reviewer_agent(question: str, draft: str) -> str:
     llm = get_llm()
     prompt = f"""

@@ -16,10 +16,10 @@ from fastapi.responses import RedirectResponse
 
 try:
     from backend.config import settings
-    from backend.routers import health, chat, agents
+    from backend.routers import health, chat, agents, observability
 except ImportError:
     from config import settings
-    from routers import health, chat, agents
+    from routers import health, chat, agents, observability
 
 # OpenAPI Tag Metadata
 tags_metadata = [
@@ -30,6 +30,10 @@ tags_metadata = [
     {
         "name": "Guardrails & Specialist Agents",
         "description": "Modular endpoints to inspect safety guardrails, test classification routing, and interact directly with specialist or reviewer agents.",
+    },
+    {
+        "name": "Observability & LangSmith",
+        "description": "LangSmith tracing status, execution run inspection, and user evaluation feedback.",
     },
     {
         "name": "Health",
@@ -86,6 +90,7 @@ def root_redirect():
 app.include_router(health.router)
 app.include_router(chat.router)
 app.include_router(agents.router)
+app.include_router(observability.router)
 
 
 if __name__ == "__main__":

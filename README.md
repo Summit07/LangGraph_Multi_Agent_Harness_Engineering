@@ -155,8 +155,10 @@ Once the backend is running on `http://localhost:8080`, view the documentation:
 
 | Tag | Method | Endpoint | Description |
 | :--- | :--- | :--- | :--- |
-| **Chat** | `POST` | `/api/chat` | Runs the full pipeline: **Guardrail** $\rightarrow$ **Router** $\rightarrow$ **Specialist** $\rightarrow$ **Reviewer** |
-| **Health** | `GET` | `/api/health` | Returns service status, model name, and API key readiness |
+| **Chat** | `POST` | `/api/chat` | Runs the full pipeline: **Guardrail** $\rightarrow$ **Router** $\rightarrow$ **Specialist** $\rightarrow$ **Reviewer** (returns LangSmith `run_id` & `trace_url`) |
+| **Health** | `GET` | `/api/health` | Returns service status, model name, Groq API key readiness, and LangSmith tracing state |
+| **Observability** | `GET` | `/api/observability/status` | Returns active LangSmith project, endpoint, environment, and tracing configuration |
+| **Observability** | `POST` | `/api/feedback` | Submits evaluation feedback (score, helpfulness, notes) attached to a LangSmith run |
 | **Guardrails & Agents** | `POST` | `/api/guardrail/check` | Test deterministic safety guardrails against dangerous phrases |
 | **Guardrails & Agents** | `POST` | `/api/router/classify` | Deterministic keyword routing classification |
 | **Guardrails & Agents** | `POST` | `/api/agents/technical` | Directly query the Technical Support Agent |
@@ -164,6 +166,33 @@ Once the backend is running on `http://localhost:8080`, view the documentation:
 | **Guardrails & Agents** | `POST` | `/api/agents/general` | Directly query the General Customer Support Agent |
 | **Guardrails & Agents** | `POST` | `/api/agents/reviewer` | Audits and rewrites a draft response for quality and clarity |
 | **Frontend** | `GET` | `/` | Standalone HTML interface |
+
+---
+
+## LangSmith Observability & Tracing
+
+This system includes production observability powered by **LangSmith**:
+
+### Key Observability Capabilities
+- **End-to-End Execution Traces**: Every chat request creates a root trace tracking the complete LangGraph DAG execution.
+- **Node-Level Visibility**: Traces individual nodes:
+  - `safety_guardrail`: Prompt & deterministic policy checks
+  - `domain_router`: Classification criteria and route decisions
+  - `technical_specialist_agent` / `billing_specialist_agent` / `general_specialist_agent`: Specialist LLM calls, prompts, tokens, and latencies
+  - `quality_reviewer_agent`: Polish & audit step
+- **Trace Metadata & Tags**: Automatically attaches tags (`multi-agent-harness`, `production`, route name) and metadata (`project`, `model`, `session_id`, `harness_pattern`).
+- **Deep Trace Links**: Direct `trace_url` returned with each API response, allowing one-click navigation directly to the trace in the LangSmith dashboard.
+- **Evaluation Feedback Loop**: Built-in `POST /api/feedback` endpoint and UI thumbs-up / thumbs-down buttons to log real-time evaluation scores directly into LangSmith runs.
+
+### LangSmith Configuration
+Add the following to your `.env` file:
+```env
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_langsmith_api_key_here
+LANGSMITH_PROJECT=langgraph-multi-agent-harness
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_ENVIRONMENT=production
+```
 
 ---
 

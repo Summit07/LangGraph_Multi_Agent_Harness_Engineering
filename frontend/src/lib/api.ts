@@ -10,6 +10,9 @@ import {
   AgentDirectResponse,
   ReviewerRequest,
   ReviewerResponse,
+  FeedbackRequest,
+  FeedbackResponse,
+  ObservabilityStatusResponse,
 } from "../types";
 
 const getBaseUrl = (): string => {
@@ -52,9 +55,9 @@ export const api = {
     return handleResponse<HealthResponse>(res);
   },
 
-  async sendChat(message: string): Promise<ChatResponse> {
+  async sendChat(message: string, sessionId?: string): Promise<ChatResponse> {
     const base = getBaseUrl();
-    const payload: ChatRequest = { message };
+    const payload: ChatRequest = { message, session_id: sessionId };
     const res = await fetch(`${base}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -111,6 +114,25 @@ export const api = {
       body: JSON.stringify(payload),
     });
     return handleResponse<ReviewerResponse>(res);
+  },
+
+  async sendFeedback(payload: FeedbackRequest): Promise<FeedbackResponse> {
+    const base = getBaseUrl();
+    const res = await fetch(`${base}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<FeedbackResponse>(res);
+  },
+
+  async getObservabilityStatus(): Promise<ObservabilityStatusResponse> {
+    const base = getBaseUrl();
+    const res = await fetch(`${base}/observability/status`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    return handleResponse<ObservabilityStatusResponse>(res);
   },
 };
 

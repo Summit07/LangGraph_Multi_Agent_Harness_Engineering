@@ -1,7 +1,10 @@
-from typing import TypedDict, Literal
+from typing import TypedDict, Literal, Optional, List, Dict, Any
 from langgraph.graph import StateGraph, START, END
+from langsmith import traceable
+from langchain_core.tracers.context import collect_runs
 
 try:
+    from backend.observability import build_run_config, get_trace_url
     from backend.agents import (
         technical_agent,
         billing_agent,
@@ -9,6 +12,7 @@ try:
         reviewer_agent,
     )
 except ImportError:
+    from observability import build_run_config, get_trace_url
     from agents import (
         technical_agent,
         billing_agent,
@@ -26,6 +30,7 @@ class SupportState(TypedDict):
     trace: list[str]
 
 
+@traceable(name="safety_guardrail", run_type="prompt", tags=["guardrail", "safety"])
 def guardrail_node(state: SupportState):
     """
     A simple deterministic safety layer.
@@ -66,6 +71,7 @@ def after_guardrail(state: SupportState) -> Literal["router", "end"]:
     return "router"
 
 
+@traceable(name="domain_router", run_type="chain", tags=["router", "classifier"])
 def router_node(state: SupportState):
     """
     Deterministic routing for support domain classification.
@@ -177,7 +183,12 @@ builder.add_edge("reviewer", END)
 support_graph = builder.compile()
 
 
-def run_support_system(question: str):
+def run_support_system(
+    question: str,
+    session_id: Optional[str] = None,
+    tags: Optional[List[str]] = None,
+    metadata: Optional[Dict[str, Any]] = None,
+):
     initial_state: SupportState = {
         "question": question,
         "route": "",
@@ -187,10 +198,23 @@ def run_support_system(question: str):
         "trace": [],
     }
 
-    result = support_graph.invoke(initial_state)
+    config = build_run_config(
+        run_name="Multi-Agent Support Pipeline",
+        tags=tags,
+        metadata=metadata,
+        session_id=session_id,
+    )
+
+    with collect_runs() as cb:
+        result = support_graph.invoke(initial_state, config=config)
+        run_id = str(cb.traced_runs[0].id) if cb.traced_runs else None
+
+    trace_url = get_trace_url(run_id) if run_id else None
 
     return {
         "route": "blocked" if result.get("blocked") else (result.get("route") or "general"),
-        "answer": result["final_answer"],
+        "answer": result.get("final_answer", ""),
         "trace": result.get("trace", []),
+        "run_id": run_id,
+        "trace_url": trace_url,
     }

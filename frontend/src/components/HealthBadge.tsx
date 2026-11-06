@@ -72,6 +72,34 @@ export function HealthBadge() {
         )}
       </div>
 
+      {health && (
+        <div
+          title={
+            health.langsmith_tracing
+              ? `LangSmith Tracing Active (Project: ${health.langsmith_project})`
+              : health.langsmith_configured
+              ? "LangSmith Configured (Tracing Inactive)"
+              : "LangSmith Not Configured (Add LANGSMITH_API_KEY in .env)"
+          }
+          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border backdrop-blur-md transition-all shadow-sm ${
+            health.langsmith_tracing
+              ? "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20"
+              : health.langsmith_configured
+              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+              : "bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20"
+          }`}
+        >
+          <Activity className="w-3 h-3 text-current" />
+          <span className="font-medium">
+            {health.langsmith_tracing
+              ? "LangSmith: Tracing"
+              : health.langsmith_configured
+              ? "LangSmith: Ready"
+              : "LangSmith: Off"}
+          </span>
+        </div>
+      )}
+
       <button
         onClick={checkHealth}
         disabled={loading}

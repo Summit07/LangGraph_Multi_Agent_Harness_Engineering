@@ -45,11 +45,16 @@ async def chat(data: ChatRequest):
         )
 
     try:
-        result = run_support_system(data.message.strip())
+        result = run_support_system(
+            question=data.message.strip(),
+            session_id=data.session_id,
+        )
         return ChatResponse(
             route=result.get("route", "general"),
             answer=result.get("answer", ""),
             trace=result.get("trace", []),
+            run_id=result.get("run_id"),
+            trace_url=result.get("trace_url"),
         )
     except ValueError as e:
         raise HTTPException(

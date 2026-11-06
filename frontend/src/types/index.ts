@@ -1,11 +1,14 @@
 export interface ChatRequest {
   message: string;
+  session_id?: string;
 }
 
 export interface ChatResponse {
   route: string;
   answer: string;
   trace: string[];
+  run_id?: string | null;
+  trace_url?: string | null;
 }
 
 export interface HealthResponse {
@@ -13,6 +16,33 @@ export interface HealthResponse {
   version: string;
   groq_api_key_configured: boolean;
   model: string;
+  langsmith_configured?: boolean;
+  langsmith_tracing?: boolean;
+  langsmith_project?: string;
+}
+
+export interface FeedbackRequest {
+  run_id: string;
+  score: number;
+  key?: string;
+  comment?: string;
+}
+
+export interface FeedbackResponse {
+  success: boolean;
+  run_id: string;
+  feedback_id?: string | null;
+  key: string;
+  score: number;
+  error?: string | null;
+}
+
+export interface ObservabilityStatusResponse {
+  configured: boolean;
+  tracing_enabled: boolean;
+  project: string;
+  endpoint: string;
+  environment: string;
 }
 
 export interface GuardrailRequest {

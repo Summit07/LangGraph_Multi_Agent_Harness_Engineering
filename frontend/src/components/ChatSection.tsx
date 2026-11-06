@@ -19,6 +19,10 @@ import {
   CreditCard,
   Cpu,
   HelpCircle,
+  ExternalLink,
+  ThumbsUp,
+  ThumbsDown,
+  Activity,
 } from "lucide-react";
 
 export function ChatSection() {
@@ -27,6 +31,8 @@ export function ChatSection() {
   const [response, setResponse] = useState<ChatResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [feedbackStatus, setFeedbackStatus] = useState<"positive" | "negative" | null>(null);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
 
   const sampleQueries = [
     {
@@ -62,6 +68,7 @@ export function ChatSection() {
     setLoading(true);
     setError(null);
     setResponse(null);
+    setFeedbackStatus(null);
 
     try {
       const data = await api.sendChat(message.trim());
@@ -74,6 +81,24 @@ export function ChatSection() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleFeedback = async (score: number) => {
+    if (!response?.run_id || feedbackLoading) return;
+    setFeedbackLoading(true);
+    try {
+      await api.sendFeedback({
+        run_id: response.run_id,
+        score,
+        key: "user_score",
+        comment: score >= 1.0 ? "User marked answer as helpful" : "User marked answer as unhelpful",
+      });
+      setFeedbackStatus(score >= 1.0 ? "positive" : "negative");
+    } catch {
+      // ignore feedback failure
+    } finally {
+      setFeedbackLoading(false);
     }
   };
 
@@ -263,28 +288,90 @@ export function ChatSection() {
               </span>
             </div>
 
-            <button
-              onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  <span className="text-emerald-500">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Answer</span>
-                </>
+            <div className="flex items-center gap-2">
+              {response.trace_url && (
+                <a
+                  href={response.trace_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 transition-colors shadow-sm"
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                  <span>LangSmith Trace</span>
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
               )}
-            </button>
+
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                    <span className="text-emerald-500">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Answer</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Answer Box */}
           <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 via-slate-50/50 to-white dark:from-slate-950/60 dark:via-slate-900/60 dark:to-slate-950/60 border border-indigo-100/80 dark:border-indigo-950/60 text-slate-800 dark:text-slate-200 text-sm leading-relaxed shadow-sm whitespace-pre-wrap">
             {response.answer}
           </div>
+
+          {/* LangSmith Observability & User Evaluation Bar */}
+          {response.run_id && (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-purple-500/5 border border-purple-500/15 backdrop-blur-md">
+              <div className="flex items-center gap-2 text-xs text-purple-900 dark:text-purple-200">
+                <Activity className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                <span className="font-semibold">Run ID:</span>
+                <code className="px-2 py-0.5 rounded bg-purple-500/10 font-mono text-[11px] text-purple-700 dark:text-purple-300 select-all">
+                  {response.run_id}
+                </code>
+              </div>
+
+              {/* Feedback buttons */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Rate response:
+                </span>
+                <button
+                  onClick={() => handleFeedback(1.0)}
+                  disabled={feedbackLoading || feedbackStatus !== null}
+                  title="Mark response as helpful (sends positive feedback score to LangSmith)"
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                    feedbackStatus === "positive"
+                      ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                      : "bg-white/60 dark:bg-slate-800/60 hover:bg-emerald-500/10 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  <ThumbsUp className="w-3.5 h-3.5" />
+                  <span>{feedbackStatus === "positive" ? "Helpful!" : "Helpful"}</span>
+                </button>
+
+                <button
+                  onClick={() => handleFeedback(0.0)}
+                  disabled={feedbackLoading || feedbackStatus !== null}
+                  title="Mark response as unhelpful (sends negative feedback score to LangSmith)"
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                    feedbackStatus === "negative"
+                      ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                      : "bg-white/60 dark:bg-slate-800/60 hover:bg-rose-500/10 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                  }`}
+                >
+                  <ThumbsDown className="w-3.5 h-3.5" />
+                  <span>{feedbackStatus === "negative" ? "Not helpful" : "Needs fix"}</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Harness Execution Trace Stepper */}
           <div className="space-y-3 pt-2">
