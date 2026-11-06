@@ -1,4 +1,4 @@
-# Production Multi-Agent Support System
+# LangGraph Multi-Agent Harness System
 
 An enterprise-grade **Harness Engineering** demonstration integrating **FastAPI**, **LangGraph**, **Groq LLM**, and a modern **Next.js 16** frontend styled with **Tailwind CSS** and **Dark/Light mode**.
 
@@ -214,6 +214,40 @@ npm run start
   - Fully integrated with `next-themes` and Tailwind CSS. Supports Light, Dark, and System modes with smooth transitions.
 - **Modern UI Styling**:
   - Glassmorphic panels, ambient color gradient orbs, and responsive desktop/mobile layouts.
+
+---
+
+## Docker & Docker Compose Setup
+
+Run the entire multi-agent stack (FastAPI backend + Next.js frontend) with Docker:
+
+### 1. Configure Environment
+Ensure your `.env` file exists with your Groq API key:
+```bash
+cp .env.example .env
+```
+
+### 2. Run with Docker Compose
+```bash
+# Production build & run (optimized Next.js standalone + FastAPI)
+docker compose up --build
+
+# Run in background (detached mode)
+docker compose up -d
+
+# Development mode (live hot-reloading with mounted volumes)
+docker compose -f docker-compose.dev.yml up --build
+```
+
+### 3. Access Services
+- **Frontend UI**: [http://localhost:3000](http://localhost:3000)
+- **FastAPI Swagger Docs**: [http://localhost:8080/docs](http://localhost:8080/docs)
+- **Health Check**: [http://localhost:8080/api/health](http://localhost:8080/api/health)
+
+### 4. Stop Services
+```bash
+docker compose down
+```
 
 ---
 

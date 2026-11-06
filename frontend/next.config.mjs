@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
+  turbopack: {},
   webpack: (config, { dev }) => {
     if (dev) {
       config.watchOptions = {
@@ -18,10 +20,11 @@ const nextConfig = {
     return config;
   },
   async rewrites() {
-    const backendUrl =
+    const rawBackendUrl =
       process.env.FASTAPI_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
       "http://127.0.0.1:8080";
+    const backendUrl = rawBackendUrl.replace(/\/api\/?$/, "");
     return [
       {
         source: "/backend-api/:path*",
